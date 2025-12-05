@@ -45,7 +45,9 @@ class MainActivity : ComponentActivity() {
             applicationContext,
             AppDatabase::class.java,
             "commandes.db"
-        ).build()
+        )
+            .fallbackToDestructiveMigration()
+            .build()
 
         val viewModelFactory = DrinkViewModelFactory(db.commandeDao())
         val viewModel: DrinkViewModel = ViewModelProvider(this, viewModelFactory)[DrinkViewModel::class.java]
@@ -91,7 +93,8 @@ data class Commande(
     val drinkName: String,
     val price: Double,
     val quantity: Int,
-    val timestamp: Long
+    val timestamp: Long,
+    val tableNumber: Int
     )
 
 val priceColors = mapOf(
@@ -166,6 +169,8 @@ object DrinkRepository {
 fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController, modifier: Modifier = Modifier) {
 
     var navigateToCommandes by remember { mutableStateOf(false) }
+    var askTableNumber by remember { mutableStateOf(false) }
+    var tableInput by remember { mutableStateOf("") }
     val selections = viewModel.selections
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
@@ -294,7 +299,11 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = { viewModel.saveCommande() },
+            onClick = {
+                if (selections.isNotEmpty()) {
+                    askTableNumber = true
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Sauvegarder la commande")
@@ -321,6 +330,38 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
                 }
                 navigateToCommandes = false
             }
+        }
+
+        if (askTableNumber) {
+            AlertDialog(
+                onDismissRequest = { askTableNumber = false },
+                title = { Text("Numéro de table") },
+                text = {
+                    OutlinedTextField(
+                        value = tableInput,
+                        onValueChange = { tableInput = it },
+                        label = { Text("Entrez le numéro de la table") }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val num = tableInput.toIntOrNull()
+                        if (num != null) {
+                            viewModel.tableNumber = num
+                            viewModel.saveCommande()
+                            tableInput = ""
+                            askTableNumber = false
+                        }
+                    }) {
+                        Text("Valider")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { askTableNumber = false }) {
+                        Text("Annuler")
+                    }
+                }
+            )
         }
     }
 }
@@ -372,7 +413,8 @@ fun CommandeListScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
+                            text = "Table ${listeCommandes.first().tableNumber} - " +
+                                    java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
                             style = MaterialTheme.typography.titleMedium
                         )
 
@@ -509,7 +551,7 @@ interface CommandeDao {
     suspend fun delete(commande: Commande)
 }
 
-@Database(entities = [Commande::class], version = 1)
+@Database(entities = [Commande::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun commandeDao(): CommandeDao
 }

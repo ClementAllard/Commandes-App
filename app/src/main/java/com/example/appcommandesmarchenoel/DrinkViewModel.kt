@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
+    var tableNumber: Int = 0
     private val _allCommandes = MutableStateFlow<List<Commande>>(emptyList())
     val allCommandes: StateFlow<List<Commande>> = _allCommandes
 
@@ -45,7 +46,8 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
                         drinkName = drink.name,
                         price = drink.price,
                         quantity = qty,
-                        timestamp = timestamp
+                        timestamp = timestamp,
+                        tableNumber = tableNumber
                     )
                 )
             }
