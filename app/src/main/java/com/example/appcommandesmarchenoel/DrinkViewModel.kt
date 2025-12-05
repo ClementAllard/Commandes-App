@@ -1,12 +1,17 @@
 package com.example.appcommandesmarchenoel
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
@@ -58,6 +63,55 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     fun deleteCommande(commande: Commande) {
         viewModelScope.launch {
             dao.delete(commande)
+        }
+    }
+
+    fun exportAllSalesLegacy(context: Context) {
+        viewModelScope.launch {
+            val list = allCommandes.first()  // Récupère toutes les commandes
+
+            if (list.isEmpty()) return@launch
+
+            val csvBuilder = StringBuilder()
+            csvBuilder.append("Boisson;Prix;Quantité;Total;Date;Table\n")
+
+            list.forEach { c ->
+                val total = c.price * c.quantity
+                val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                    .format(c.timestamp)
+                csvBuilder.append("${c.drinkName};${c.price};${c.quantity};${"%.2f".format(total)};$date;${c.tableNumber}\n")
+            }
+
+            saveCsvLegacy(context, csvBuilder.toString())
+        }
+    }
+
+    private fun saveCsvLegacy(context: Context, csv: String) {
+        try {
+            val downloadsFolder = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
+
+            val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+            val filename = "ventes_marche_noel_${androidId}.csv"
+            val file = java.io.File(downloadsFolder, filename)
+
+            file.writeText(csv)
+
+            android.widget.Toast.makeText(
+                context,
+                "Historique exporté : ${file.absolutePath}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(
+                context,
+                "Erreur export : ${e.message}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            e.printStackTrace()
         }
     }
 }

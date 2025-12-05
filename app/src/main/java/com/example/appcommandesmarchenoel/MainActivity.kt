@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -143,8 +144,10 @@ object DrinkRepository {
         Drink("Gaufre", 3.0),
         Drink("Croque-monsieur", 3.0),
         Drink("Troll", 3.50),
-        Drink("Martini", 3.50),
-        Drink("Porto", 3.50),
+        Drink("Martini rouge", 3.50),
+        Drink("Martini blanc", 3.50),
+        Drink("Porto rouge", 3.50),
+        Drink("Porto blanc", 3.50),
         Drink("Ricard", 3.50),
         Drink("Carlsberg 0°", 3.50),
         Drink("La Corne 0.4°", 3.50),
@@ -486,23 +489,37 @@ fun CommandeListScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         // --- Quantités vendues par boisson ---
-        Text("Quantités vendues par boisson", style = MaterialTheme.typography.titleLarge)
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        LazyColumn(
+        Card(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .fillMaxWidth()
+                .height(180.dp),   // ← Taille réduite et fixe
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
-            totalParBoisson.forEach { boisson ->
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(boisson.name)
-                        Text("x${boisson.quantity} = ${"%.2f".format(boisson.sousTotal)}€")
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    "Quantités vendues par boisson",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    totalParBoisson.forEach { boisson ->
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(boisson.name)
+                                Text("x${boisson.quantity} = ${"%.2f".format(boisson.sousTotal)}€")
+                            }
+                        }
                     }
                 }
             }
@@ -535,6 +552,17 @@ fun CommandeListScreen(
             enabled = !isNavigatingBack
         ) {
             Text("Retour")
+        }
+
+        val context = LocalContext.current
+
+        Button(
+            onClick = {
+                viewModel.exportAllSalesLegacy(context)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Télécharger l'historique complet")
         }
     }
 }
