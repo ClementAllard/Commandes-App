@@ -1,12 +1,25 @@
 package com.example.appcommandesmarchenoel
 
-import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -22,8 +35,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -45,7 +61,6 @@ import kotlinx.coroutines.flow.Flow
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
         val db = Room.databaseBuilder(
             applicationContext,
@@ -60,26 +75,33 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            AppCommandesMarcheNoelTheme {
-                val navController = rememberNavController()
-                Scaffold { innerPadding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = "selection",
-                        modifier = Modifier.padding(innerPadding)
-                    ) {
-                        composable("selection") {
-                            DrinkSelectionScreen(
-                                viewModel = viewModel,
-                                navController = navController
-                            )
-                        }
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = LocalDensity.current.density,
+                    fontScale = 1f
+                )
+            ) {
+                AppCommandesMarcheNoelTheme {
+                    val navController = rememberNavController()
+                    Scaffold { innerPadding ->
+                        NavHost(
+                            navController = navController,
+                            startDestination = "selection",
+                            modifier = Modifier.padding(innerPadding)
+                        ) {
+                            composable("selection") {
+                                DrinkSelectionScreen(
+                                    viewModel = viewModel,
+                                    navController = navController
+                                )
+                            }
 
-                        composable("commandes") {
-                            CommandeListScreen(
-                                viewModel = viewModel,
-                                navController = navController
-                            )
+                            composable("commandes") {
+                                CommandeListScreen(
+                                    viewModel = viewModel,
+                                    navController = navController
+                                )
+                            }
                         }
                     }
                 }
@@ -111,6 +133,7 @@ val priceColors = mapOf(
     4.0 to Color(0xFF8E24AA),
     4.5 to Color(0xFF388E3C),
     5.0 to Color(0xFFD32F2F),
+    -5.0 to Color(0xFFD32F2F),
     8.0 to Color(0xFFD32F2F),
     9.0 to Color(0xFF64B5F6),
     11.0 to Color(0xFFF48FB1),
@@ -122,6 +145,7 @@ fun colorForPrice(price: Double) = priceColors[price] ?: Color.LightGray
 fun categoryForDrink(drink: Drink): Double {
     return when (drink.name) {
         "Caution planche" -> 8.0 // On force la catégorie de la planche apéro
+        "Caution rendue" -> 8.0
         else -> drink.price
     }
 }
@@ -167,6 +191,7 @@ object DrinkRepository {
         Drink("Tartiflette", 8.0),
         Drink("Planche apéro", 8.0),
         Drink("Caution planche", 5.0),
+        Drink("Caution rendue", -5.0),
         Drink("Moinette (bouteille)", 9.0),
         Drink("Paix Dieu (bouteille)", 11.0),
         Drink("Cava (bouteille)", 17.0)
@@ -174,7 +199,18 @@ object DrinkRepository {
 }
 
 @Composable
-fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController, modifier: Modifier = Modifier) {
+fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController) {
+    val configuration = LocalConfiguration.current
+
+    if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+        DrinkSelectionPortrait(viewModel, navController)
+    } else {
+        DrinkSelectionLandscape(viewModel, navController)
+    }
+}
+
+@Composable
+fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavController, modifier: Modifier = Modifier) {
 
     var navigateToCommandes by remember { mutableStateOf(false) }
     var askTableNumber by remember { mutableStateOf(false) }
@@ -406,7 +442,223 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
 }
 
 @Composable
-fun CommandeListScreen(
+fun DrinkSelectionLandscape(
+    viewModel: DrinkViewModel,
+    navController: NavController
+) {
+    val selections = viewModel.selections
+    var askTableNumber by remember { mutableStateOf(false) }
+    var tableInput by remember { mutableStateOf("") }
+
+    val drinksByPrice = drinks.groupBy { categoryForDrink(it) }.toSortedMap()
+
+    Row(
+        Modifier
+            .fillMaxSize()
+            .padding(12.dp)
+    ) {
+
+        // --- COLONNE GAUCHE : Grille de boissons ---
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            modifier = Modifier
+                .weight(2f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            drinksByPrice.forEach { (price, drinkList) ->
+
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        "Prix : ${"%.2f".format(price)}€",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(4.dp)
+                    )
+                }
+
+                items(drinkList) { drink ->
+                    Button(
+                        onClick = {
+                            selections[drink] = (selections[drink] ?: 0) + 1
+                        },
+                        modifier = Modifier.height(80.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colorForPrice(drink.price))
+                    ) {
+                        Text(drink.name, maxLines = 3)
+                    }
+                }
+            }
+        }
+
+
+        Spacer(Modifier.width(12.dp))
+
+        // --- COLONNE DROITE : Commande en cours + actions ---
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+
+            // Carte commande
+            Card(
+                Modifier.fillMaxWidth().weight(1f),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                Column(Modifier.padding(8.dp)) {
+
+                    Text("Commande :", style = MaterialTheme.typography.titleLarge)
+                    Divider(Modifier.padding(vertical = 4.dp))
+
+                    val sortedSelections = selections.entries
+                        .sortedWith(compareBy(
+                            { categoryForDrink(it.key) },
+                            { drinks.indexOf(it.key) }
+                        ))
+
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        sortedSelections.forEach { (drink, count) ->
+                            item {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("${drink.name} x$count = ${"%.2f".format(drink.price * count)}€")
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Button(
+                                            onClick = {
+                                                val current = selections[drink] ?: 0
+                                                if (current > 1) selections[drink] = current - 1
+                                                else selections.remove(drink)
+                                            },
+                                            modifier = Modifier.size(28.dp),
+                                            contentPadding = PaddingValues(0.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                                        ) {
+                                            Text("-", color = Color.White)
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                selections[drink] = (selections[drink] ?: 0) + 1
+                                            },
+                                            modifier = Modifier.size(28.dp),
+                                            contentPadding = PaddingValues(0.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color.Green)
+                                        ) {
+                                            Text("+", color = Color.White)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Total
+            val total = selections.entries.sumOf { (drink, count) -> drink.price * count }
+
+            Card(
+                Modifier.fillMaxWidth().heightIn(min = 55.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Text(
+                    "TOTAL = ${"%.2f".format(total)}€",
+                    Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { selections.clear() },
+                    modifier = Modifier.weight(1f).height(55.dp)
+                ) {
+                    Text("Remettre à zéro")
+                }
+
+                Button(
+                    onClick = {
+                        if (selections.isNotEmpty()) askTableNumber = true
+                    },
+                    modifier = Modifier.weight(1f).height(55.dp)
+                ) {
+                    Text("Sauvegarder")
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Button(
+                onClick = { navController.navigate("commandes") },
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("Voir les commandes")
+            }
+        }
+    }
+
+
+    // --- Dialog numéro de table (identique à ton code)
+    if (askTableNumber) {
+        AlertDialog(
+            onDismissRequest = { askTableNumber = false },
+            title = { Text("Numéro de table") },
+            text = {
+                OutlinedTextField(
+                    value = tableInput,
+                    onValueChange = { input ->
+                        if (input.all { it.isDigit() }) tableInput = input
+                    },
+                    label = { Text("Entrez le numéro de la table") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val num = tableInput.toIntOrNull()
+                    if (num != null) {
+                        viewModel.tableNumber = num
+                        viewModel.saveCommande()
+                        askTableNumber = false
+                        tableInput = ""
+                    }
+                }) { Text("Valider") }
+            },
+            dismissButton = {
+                TextButton(onClick = { askTableNumber = false }) {
+                    Text("Annuler")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun CommandeListScreen(viewModel: DrinkViewModel, navController: NavController) {
+    val configuration = LocalConfiguration.current
+
+    if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+        CommandeListScreenPortrait(viewModel, navController)
+    } else {
+        CommandeListScreenLandscape(viewModel, navController)
+    }
+}
+
+@Composable
+fun CommandeListScreenPortrait(
     viewModel: DrinkViewModel,
     navController: NavController
 ) {
@@ -534,7 +786,7 @@ fun CommandeListScreen(
                     "Quantités vendues",
                     style = MaterialTheme.typography.titleMedium
                 )
-
+                Divider()
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -593,6 +845,244 @@ fun CommandeListScreen(
         ) {
             Text("Télécharger l'historique complet")
         }
+    }
+}
+
+@Composable
+fun CommandeListScreenLandscape(
+    viewModel: DrinkViewModel,
+    navController: NavController
+) {
+    var isNavigatingBack by remember { mutableStateOf(false) }
+    val commandes by viewModel.allCommandes.collectAsState(initial = emptyList())
+
+    var commandesToDelete by remember { mutableStateOf<List<Commande>?>(null) }
+
+    // Grouper les commandes par timestamp
+    val commandesParDate = commandes.groupBy { it.timestamp }.toSortedMap(reverseOrder())
+
+    // Total global
+    val totalGlobal = commandes.sumOf { it.price * it.quantity }
+
+    // Totaux par boisson
+    data class BoissonTotal(val name: String, val quantity: Int, val sousTotal: Double)
+
+    val totalParBoisson: List<BoissonTotal> = commandes
+        .groupBy { it.drinkName }
+        .map { (name, liste) ->
+            BoissonTotal(
+                name = name,
+                quantity = liste.sumOf { it.quantity },
+                sousTotal = liste.sumOf { it.price * it.quantity }
+            )
+        }
+        .sortedWith(compareBy { boisson ->
+            DrinkRepository.drinks.indexOfFirst { it.name == boisson.name }
+        })
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+
+        // -------------------------------------------------------
+        //                 COLONNE GAUCHE
+        //           Historique des commandes
+        // -------------------------------------------------------
+        Column(
+            modifier = Modifier
+                .weight(1.5f)
+                .fillMaxHeight()
+        ) {
+
+            Text("Historique des commandes :", style = MaterialTheme.typography.titleLarge)
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                commandesParDate.forEach { (timestamp, listeCommandes) ->
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Table ${listeCommandes.first().tableNumber} - " +
+                                        java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Button(
+                                onClick = { commandesToDelete = listeCommandes },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                                contentPadding = PaddingValues(4.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Supprimer", color = Color.White)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        val sortedCommandes = listeCommandes.sortedWith(
+                            compareBy {
+                                DrinkRepository.drinks.indexOfFirst { d -> d.name == it.drinkName }
+                            }
+                        )
+
+                        sortedCommandes.forEach { commande ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("${commande.drinkName} x${commande.quantity}")
+                                Text("${"%.2f".format(commande.price * commande.quantity)}€")
+                            }
+                        }
+
+                        val totalCommande = listeCommandes.sumOf { it.price * it.quantity }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Text(
+                                "Total = ${"%.2f".format(totalCommande)}€",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+
+                        Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            }
+        }
+
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+
+        // -------------------------------------------------------
+        //                 COLONNE DROITE
+        //      Quantités vendues / Totaux / Boutons
+        // -------------------------------------------------------
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+
+            // Quantités vendues par boisson
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(8.dp)) {
+
+                    Text(
+                        "Quantités vendues",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Divider()
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        totalParBoisson.forEach { boisson ->
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(boisson.name)
+                                    Text("x${boisson.quantity} = ${"%.2f".format(boisson.sousTotal)}€")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Total global
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(70.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        "TOTAL GLOBAL = ${"%.2f".format(totalGlobal)}€",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Bouton retour
+            Button(
+                onClick = {
+                    if (!isNavigatingBack) {
+                        isNavigatingBack = true
+                        navController.popBackStack()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isNavigatingBack
+            ) {
+                Text("Retour")
+            }
+
+            val context = LocalContext.current
+
+            Button(
+                onClick = {
+                    viewModel.exportAllSalesLegacy(context)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Télécharger l'historique complet")
+            }
+        }
+    }
+
+    // -------------------------------------------------------
+    //                 DIALOG DE CONFIRMATION
+    // -------------------------------------------------------
+    if (commandesToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { commandesToDelete = null },
+            title = { Text("Supprimer la commande") },
+            text = { Text("Voulez-vous vraiment supprimer cette commande entière ?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    commandesToDelete?.forEach { viewModel.deleteCommande(it) }
+                    commandesToDelete = null
+                }) {
+                    Text("Oui")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { commandesToDelete = null }) {
+                    Text("Non")
+                }
+            }
+        )
     }
 }
 
