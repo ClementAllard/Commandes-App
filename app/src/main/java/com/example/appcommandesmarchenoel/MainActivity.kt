@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(
-                    density = LocalDensity.current.density,
+                    density = 2.55f,
                     fontScale = 1f
                 )
             ) {
@@ -247,7 +247,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                         modifier = Modifier.aspectRatio(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = colorForPrice(drink.price))
                     ) {
-                        Text(drink.name, maxLines = 3)
+                        Text(drink.name, maxLines = 4)
                     }
                 }
             }
@@ -345,8 +345,6 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                 modifier = Modifier.padding(12.dp)
             )
         }
-
-        Divider()
 
         Row(
             modifier = Modifier
@@ -462,7 +460,7 @@ fun DrinkSelectionLandscape(
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier
-                .weight(2f)
+                .weight(1.7f)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -485,7 +483,7 @@ fun DrinkSelectionLandscape(
                         modifier = Modifier.height(80.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colorForPrice(drink.price))
                     ) {
-                        Text(drink.name, maxLines = 3)
+                        Text(drink.name, maxLines = 4)
                     }
                 }
             }
@@ -497,7 +495,7 @@ fun DrinkSelectionLandscape(
         // --- COLONNE DROITE : Commande en cours + actions ---
         Column(
             Modifier
-                .weight(1f)
+                .weight(1.3f)
                 .fillMaxHeight()
         ) {
 
@@ -756,7 +754,7 @@ fun CommandeListScreenPortrait(
             AlertDialog(
                 onDismissRequest = { commandesToDelete = null },
                 title = { Text("Supprimer la commande") },
-                text = { Text("Voulez-vous vraiment supprimer cette commande entière ?") },
+                text = { Text("Voulez-vous vraiment supprimer cette commande ?") },
                 confirmButton = {
                     TextButton(onClick = {
                         commandesToDelete?.forEach { viewModel.deleteCommande(it) }
@@ -1068,7 +1066,7 @@ fun CommandeListScreenLandscape(
         AlertDialog(
             onDismissRequest = { commandesToDelete = null },
             title = { Text("Supprimer la commande") },
-            text = { Text("Voulez-vous vraiment supprimer cette commande entière ?") },
+            text = { Text("Voulez-vous vraiment supprimer cette commande ?") },
             confirmButton = {
                 TextButton(onClick = {
                     commandesToDelete?.forEach { viewModel.deleteCommande(it) }
