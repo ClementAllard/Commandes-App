@@ -12,13 +12,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -99,17 +104,17 @@ data class Commande(
     )
 
 val priceColors = mapOf(
-    2.0 to Color(0xFFFFEB3B),
-    2.5 to Color(0xFFFFA500),
-    3.0 to Color(0xFFC8C8C8),
-    3.5 to Color(0xFF00008B),
-    4.0 to Color(0xFF800080),
-    4.5 to Color(0xFF006400),
-    5.0 to Color(0xFFFF0000),
-    8.0 to Color(0xFFFF0000),
-    9.0 to Color(0xFFADD8E6),
-    11.0 to Color(0xFFFFC0CB),
-    17.0 to Color(0xFF000000)
+    2.0 to Color(0xFFFFE066),
+    2.5 to Color(0xFFFFA726),
+    3.0 to Color(0xFFB0BEC5),
+    3.5 to Color(0xFF3949AB),
+    4.0 to Color(0xFF8E24AA),
+    4.5 to Color(0xFF388E3C),
+    5.0 to Color(0xFFD32F2F),
+    8.0 to Color(0xFFD32F2F),
+    9.0 to Color(0xFF64B5F6),
+    11.0 to Color(0xFFF48FB1),
+    17.0 to Color(0xFF616161)
 )
 
 fun colorForPrice(price: Double) = priceColors[price] ?: Color.LightGray
@@ -178,9 +183,6 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
 
-        Text("Sélectionnez une boisson :", style = MaterialTheme.typography.titleLarge)
-        Spacer(modifier = Modifier.height(16.dp))
-
         val drinksByPrice = drinks.groupBy { categoryForDrink(it) }.toSortedMap()
 
         // --- Liste des boissons ---
@@ -215,72 +217,72 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
             }
         }
 
-        // --- Liste des commandes ---
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("Liste des commandes :", style = MaterialTheme.typography.titleLarge)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val sortedSelections = selections.entries
-            .sortedWith(compareBy(
-                { categoryForDrink(it.key) },
-                { drinks.indexOf(it.key) }
-            ))
-
-        LazyColumn(
+        // --- Commande en cours ---
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 150.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(vertical = 4.dp)
+                .heightIn(min = 150.dp), // Hauteur minimum pour contenir les items
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            sortedSelections.forEach { (drink, count) ->
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Nom et total pour cette boisson
-                        Text("${drink.name} x$count = ${"%.2f".format(drink.price * count)}€",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+            Column(modifier = Modifier.padding(8.dp)) {
+                Text("Commande :", style = MaterialTheme.typography.titleLarge)
 
-                        // Boutons -
-                        Row (
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    val current = selections[drink] ?: 0
-                                    if (current > 1) {
-                                        selections[drink] = current - 1
-                                    } else {
-                                        selections.remove(drink)
+                Divider(modifier = Modifier.padding(vertical = 4.dp))
+
+                val sortedSelections = selections.entries
+                    .sortedWith(compareBy(
+                        { categoryForDrink(it.key) },
+                        { drinks.indexOf(it.key) }
+                    ))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 150.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    sortedSelections.forEach { (drink, count) ->
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${drink.name} x$count = ${"%.2f".format(drink.price * count)}€",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            val current = selections[drink] ?: 0
+                                            if (current > 1) selections[drink] = current - 1
+                                            else selections.remove(drink)
+                                        },
+                                        modifier = Modifier.size(25.dp),
+                                        contentPadding = PaddingValues(0.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                                    ) {
+                                        Text("-", style = MaterialTheme.typography.titleMedium, color = Color.White)
                                     }
-                                },
-                                modifier = Modifier.size(25.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
-                            ) {
-                                Text("-", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                            }
 
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            // Boutons +
-                            Button(
-                                onClick = {
-                                    selections[drink] = (selections[drink] ?: 0) + 1
-                                },
-                                modifier = Modifier.size(25.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color.Green)
-                            ) {
-                                Text("+", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                    Button(
+                                        onClick = {
+                                            selections[drink] = (selections[drink] ?: 0) + 1
+                                        },
+                                        modifier = Modifier.size(25.dp),
+                                        contentPadding = PaddingValues(0.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.Green)
+                                    ) {
+                                        Text("+", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                    }
+                                }
                             }
                         }
                     }
@@ -289,40 +291,58 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
         }
 
         // --- TOTAL ---
-        Divider()
         val total = selections.entries.sumOf { (drink, count) ->
             drink.price * count
         }
 
-        Text(
-            "TOTAL = ${"%.2f".format(total)}€",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                if (selections.isNotEmpty()) {
-                    askTableNumber = true
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(55.dp)
+                .padding(vertical = 2.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            Text("Sauvegarder la commande")
+            Text(
+                "TOTAL = ${"%.2f".format(total)}€",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+
+        Divider()
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = { selections.clear() },
+                modifier = Modifier.weight(1f)
+                    .height(55.dp)
+            ) {
+                Text("Remettre à zéro")
+            }
+
+            Button(
+                onClick = {
+                    if (selections.isNotEmpty()) {
+                        askTableNumber = true
+                    }
+                },
+                modifier = Modifier.weight(1f)
+                    .height(55.dp)
+            ) {
+                Text("Sauvegarder la commande")
+            }
         }
 
         Button(
-            onClick = { selections.clear() },
+            onClick = { navigateToCommandes = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Remettre à zéro")
-        }
-
-        // Bouton Voir les commandes enregistrées
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(onClick = { navigateToCommandes = true }) {
             Text("Voir toutes les commandes")
         }
 
@@ -336,14 +356,30 @@ fun DrinkSelectionScreen(viewModel: DrinkViewModel, navController: NavController
         }
 
         if (askTableNumber) {
+            val focusRequester = remember { FocusRequester() }
+
             AlertDialog(
                 onDismissRequest = { askTableNumber = false },
                 title = { Text("Numéro de table") },
                 text = {
                     OutlinedTextField(
                         value = tableInput,
-                        onValueChange = { tableInput = it },
-                        label = { Text("Entrez le numéro de la table") }
+                        onValueChange = { input ->
+                            if (input.all { it.isDigit() }) {
+                                tableInput = input
+                            }
+                        },
+                        label = { Text("Entrez le numéro de la table") },
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        singleLine = true,
+                        modifier = Modifier
+                            .focusRequester(focusRequester)
+                            .onGloballyPositioned {
+                                // On demande le focus une fois que le TextField est positionné
+                                focusRequester.requestFocus()
+                            }
                     )
                 },
                 confirmButton = {
@@ -401,8 +437,7 @@ fun CommandeListScreen(
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
-        Text("Historique des commandes", style = MaterialTheme.typography.titleLarge)
-        Spacer(modifier = Modifier.height(8.dp))
+        Text("Historique des commandes :", style = MaterialTheme.typography.titleLarge)
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -486,29 +521,23 @@ fun CommandeListScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
         // --- Quantités vendues par boisson ---
-        Spacer(modifier = Modifier.height(12.dp))
-
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp),   // ← Taille réduite et fixe
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)),
+                .height(150.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(2.dp)) {
                 Text(
-                    "Quantités vendues par boisson",
+                    "Quantités vendues",
                     style = MaterialTheme.typography.titleMedium
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     totalParBoisson.forEach { boisson ->
                         item {
@@ -525,12 +554,13 @@ fun CommandeListScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // --- Total global ---
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFE0E0E0))
+            modifier = Modifier.fillMaxWidth()
+                .height(55.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -540,8 +570,6 @@ fun CommandeListScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
         Button(
             onClick = {
                 if (!isNavigatingBack) {
@@ -549,6 +577,7 @@ fun CommandeListScreen(
                     navController.popBackStack()
                 }
             },
+            modifier = Modifier.fillMaxWidth(),
             enabled = !isNavigatingBack
         ) {
             Text("Retour")

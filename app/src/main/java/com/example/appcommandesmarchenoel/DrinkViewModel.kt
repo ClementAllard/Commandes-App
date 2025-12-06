@@ -75,12 +75,31 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             val csvBuilder = StringBuilder()
             csvBuilder.append("Boisson;Prix;Quantité;Total;Date;Table\n")
 
+            // --- Détail des commandes ---
             list.forEach { c ->
                 val total = c.price * c.quantity
                 val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
                     .format(c.timestamp)
                 csvBuilder.append("${c.drinkName};${c.price};${c.quantity};${"%.2f".format(total)};$date;${c.tableNumber}\n")
             }
+
+            // --- Totaux par boisson ---
+            csvBuilder.append("\nBoisson;Quantité Totale;Prix Total\n")
+            val totalsParBoisson = list.groupBy { it.drinkName }
+                .mapValues { entry ->
+                    val quantity = entry.value.sumOf { it.quantity }
+                    val total = entry.value.sumOf { it.quantity * it.price }
+                    quantity to total
+                }
+
+            totalsParBoisson.forEach { (drinkName, pair) ->
+                val (quantity, total) = pair
+                csvBuilder.append("$drinkName;$quantity;${"%.2f".format(total)}\n")
+            }
+
+            // --- Total général ---
+            val totalGlobal = list.sumOf { it.price * it.quantity }
+            csvBuilder.append("\nTOTAL GLOBAL;;${"%.2f".format(totalGlobal)}\n")
 
             saveCsvLegacy(context, csvBuilder.toString())
         }
