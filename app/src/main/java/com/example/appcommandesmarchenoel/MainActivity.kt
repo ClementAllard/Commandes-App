@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(
-                    density = 2.55f,
+                    density = 2.5f,
                     fontScale = 1f
                 )
             ) {
@@ -224,7 +224,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
         // --- Liste des boissons ---
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Adaptive(minSize = 110.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
@@ -357,7 +357,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                 modifier = Modifier.weight(1f)
                     .height(55.dp)
             ) {
-                Text("Remettre à zéro")
+                Text("Effacer la commande")
             }
 
             Button(
@@ -458,9 +458,9 @@ fun DrinkSelectionLandscape(
 
         // --- COLONNE GAUCHE : Grille de boissons ---
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Adaptive(minSize = 110.dp),
             modifier = Modifier
-                .weight(1.7f)
+                .weight(1.2f)
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -495,7 +495,7 @@ fun DrinkSelectionLandscape(
         // --- COLONNE DROITE : Commande en cours + actions ---
         Column(
             Modifier
-                .weight(1.3f)
+                .weight(1f)
                 .fillMaxHeight()
         ) {
 
@@ -583,7 +583,7 @@ fun DrinkSelectionLandscape(
                     onClick = { selections.clear() },
                     modifier = Modifier.weight(1f).height(55.dp)
                 ) {
-                    Text("Remettre à zéro")
+                    Text("Effacer la commande")
                 }
 
                 Button(
