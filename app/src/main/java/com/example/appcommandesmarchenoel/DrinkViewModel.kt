@@ -2,7 +2,10 @@ package com.example.appcommandesmarchenoel
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +19,9 @@ import java.util.Locale
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
     var tableNumber: Int = 0
+
+    var editingCommand: List<Commande>? by mutableStateOf(null)
+
     private val _allCommandes = MutableStateFlow<List<Commande>>(emptyList())
     val allCommandes: StateFlow<List<Commande>> = _allCommandes
 
@@ -35,16 +41,28 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         val current = selections[drink] ?: return
         if (current > 1) selections[drink] = current - 1
         else selections.remove(drink)
+
+        if (selections.isEmpty()) {
+            editingCommand = null
+        }
     }
 
     fun reset() {
         selections.clear()
+        editingCommand = null
     }
 
     fun saveCommande() {
-        val timestamp = System.currentTimeMillis()
-
         viewModelScope.launch {
+            val currentEditing = editingCommand
+
+            if (currentEditing != null) {
+                currentEditing.forEach { dao.delete(it) }
+                editingCommand = null
+            }
+
+            val timestamp = System.currentTimeMillis()
+
             selections.forEach { (drink, qty) ->
                 dao.insert(
                     Commande(
@@ -63,6 +81,18 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     fun deleteCommande(commande: Commande) {
         viewModelScope.launch {
             dao.delete(commande)
+        }
+    }
+
+    fun startEditCommande(commandes: List<Commande>) {
+        editingCommand = commandes
+
+        selections.clear()
+        commandes.forEach { cmd ->
+            val drink = DrinkRepository.drinks.firstOrNull { it.name == cmd.drinkName }
+            if (drink != null) {
+                selections[drink] = cmd.quantity
+            }
         }
     }
 

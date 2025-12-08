@@ -39,7 +39,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -57,6 +59,7 @@ import androidx.room.RoomDatabase
 import com.example.appcommandesmarchenoel.DrinkRepository.drinks
 import com.example.appcommandesmarchenoel.ui.theme.AppCommandesMarcheNoelTheme
 import kotlinx.coroutines.flow.Flow
+import kotlin.math.absoluteValue
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,20 +136,19 @@ val priceColors = mapOf(
     4.0 to Color(0xFF8E24AA),
     4.5 to Color(0xFF388E3C),
     5.0 to Color(0xFFD32F2F),
-    -5.0 to Color(0xFFD32F2F),
     8.0 to Color(0xFFD32F2F),
     9.0 to Color(0xFF64B5F6),
     11.0 to Color(0xFFF48FB1),
     17.0 to Color(0xFF616161)
 )
 
-fun colorForPrice(price: Double) = priceColors[price] ?: Color.LightGray
+fun colorForPrice(price: Double) = priceColors[price.absoluteValue] ?: Color.LightGray
 
 fun categoryForDrink(drink: Drink): Double {
     return when (drink.name) {
         "Caution planche" -> 8.0 // On force la catégorie de la planche apéro
         "Caution rendue" -> 8.0
-        else -> drink.price
+        else -> drink.price.absoluteValue
     }
 }
 
@@ -161,10 +163,12 @@ object DrinkRepository {
         Drink("Chocolat Chaud", 2.0),
         Drink("Jus de pommes", 2.0),
         Drink("Jus pommes et poires", 2.0),
+        Drink("Ticket rendu 2€", -2.0),
         Drink("Pils", 2.50),
         Drink("Vin rouge", 2.50),
         Drink("Vin blanc", 2.50),
         Drink("Rosé", 2.50),
+        Drink("Ticket rendu 2.50€", -2.50),
         Drink("Diôle rosée", 3.0),
         Drink("Blanche", 3.0),
         Drink("Vin chaud", 3.0),
@@ -172,6 +176,7 @@ object DrinkRepository {
         Drink("Hot-dog", 3.0),
         Drink("Gaufre", 3.0),
         Drink("Croque-monsieur", 3.0),
+        Drink("Ticket rendu 3€", -3.0),
         Drink("Troll", 3.50),
         Drink("Martini rouge", 3.50),
         Drink("Martini blanc", 3.50),
@@ -180,6 +185,7 @@ object DrinkRepository {
         Drink("Ricard", 3.50),
         Drink("Carlsberg 0°", 3.50),
         Drink("La Corne 0.4°", 3.50),
+        Drink("Ticket rendu 3.50€", -3.50),
         Drink("Pêche Mel' Bush", 4.0),
         Drink("Moinette", 4.0),
         Drink("Bush de Noël", 4.0),
@@ -187,14 +193,20 @@ object DrinkRepository {
         Drink("Bon Secours de Noël", 4.0),
         Drink("Bon Secours Emérite", 4.0),
         Drink("Cava (verre)", 4.0),
+        Drink("Ticket rendu 4€", -4.0),
         Drink("Paix Dieu (verre)", 4.50),
+        Drink("Ticket rendu 4.50€", -4.50),
         Drink("Tartiflette", 8.0),
         Drink("Planche apéro", 8.0),
         Drink("Caution planche", 5.0),
         Drink("Caution rendue", -5.0),
+        Drink("Ticket rendu 8€", -8.0),
         Drink("Moinette (bouteille)", 9.0),
+        Drink("Ticket rendu 9€", -9.0),
         Drink("Paix Dieu (bouteille)", 11.0),
-        Drink("Cava (bouteille)", 17.0)
+        Drink("Ticket rendu 11€", -11.0),
+        Drink("Cava (bouteille)", 17.0),
+        Drink("Ticket rendu 17€", -17.0)
     )
 }
 
@@ -243,7 +255,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                 // Affichage des boissons de cette catégorie
                 items(drinkList) { drink ->
                     Button(
-                        onClick = { selections[drink] = (selections[drink] ?: 0) + 1 },
+                        onClick = { viewModel.addDrink(drink) },
                         modifier = Modifier.aspectRatio(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = colorForPrice(drink.price))
                     ) {
@@ -263,8 +275,25 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(modifier = Modifier.padding(8.dp)) {
-                Text("Commande :", style = MaterialTheme.typography.titleLarge)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Commande :", style = MaterialTheme.typography.titleLarge)
 
+                    if (viewModel.editingCommand != null) {
+                        Text(
+                            text = "Modification d'une commande existante",
+                            color = Color(0xFFD32F2F),
+                            fontSize = 20.sp,
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
                 Divider(modifier = Modifier.padding(vertical = 4.dp))
 
                 val sortedSelections = selections.entries
@@ -296,11 +325,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
-                                        onClick = {
-                                            val current = selections[drink] ?: 0
-                                            if (current > 1) selections[drink] = current - 1
-                                            else selections.remove(drink)
-                                        },
+                                        onClick = { viewModel.removeDrink(drink) },
                                         modifier = Modifier.size(25.dp),
                                         contentPadding = PaddingValues(0.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
@@ -309,9 +334,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                                     }
 
                                     Button(
-                                        onClick = {
-                                            selections[drink] = (selections[drink] ?: 0) + 1
-                                        },
+                                        onClick = { viewModel.addDrink(drink) },
                                         modifier = Modifier.size(25.dp),
                                         contentPadding = PaddingValues(0.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color.Green)
@@ -353,7 +376,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = { selections.clear() },
+                onClick = { viewModel.reset() },
                 modifier = Modifier.weight(1f)
                     .height(55.dp)
             ) {
@@ -477,9 +500,7 @@ fun DrinkSelectionLandscape(
 
                 items(drinkList) { drink ->
                     Button(
-                        onClick = {
-                            selections[drink] = (selections[drink] ?: 0) + 1
-                        },
+                        onClick = { viewModel.addDrink(drink) },
                         modifier = Modifier.height(80.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colorForPrice(drink.price))
                     ) {
@@ -506,7 +527,25 @@ fun DrinkSelectionLandscape(
             ) {
                 Column(Modifier.padding(8.dp)) {
 
-                    Text("Commande :", style = MaterialTheme.typography.titleLarge)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Commande :", style = MaterialTheme.typography.titleLarge)
+
+                        if (viewModel.editingCommand != null) {
+                            Text(
+                                text = "Modification d'une commande existante",
+                                color = Color(0xFFD32F2F),
+                                fontSize = 20.sp,
+                                modifier = Modifier
+                                    .padding(12.dp)
+                                    .fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                     Divider(Modifier.padding(vertical = 4.dp))
 
                     val sortedSelections = selections.entries
@@ -530,11 +569,7 @@ fun DrinkSelectionLandscape(
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Button(
-                                            onClick = {
-                                                val current = selections[drink] ?: 0
-                                                if (current > 1) selections[drink] = current - 1
-                                                else selections.remove(drink)
-                                            },
+                                            onClick = { viewModel.removeDrink(drink) },
                                             modifier = Modifier.size(28.dp),
                                             contentPadding = PaddingValues(0.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
@@ -543,9 +578,7 @@ fun DrinkSelectionLandscape(
                                         }
 
                                         Button(
-                                            onClick = {
-                                                selections[drink] = (selections[drink] ?: 0) + 1
-                                            },
+                                            onClick = { viewModel.addDrink(drink) },
                                             modifier = Modifier.size(28.dp),
                                             contentPadding = PaddingValues(0.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color.Green)
@@ -580,7 +613,7 @@ fun DrinkSelectionLandscape(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { selections.clear() },
+                    onClick = { viewModel.reset() },
                     modifier = Modifier.weight(1f).height(55.dp)
                 ) {
                     Text("Effacer la commande")
@@ -705,6 +738,20 @@ fun CommandeListScreenPortrait(
                                     java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
                             style = MaterialTheme.typography.titleMedium
                         )
+
+                        Button(
+                            onClick = {
+                                viewModel.startEditCommande(listeCommandes)
+                                navController.navigate("selection")
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                            contentPadding = PaddingValues(4.dp),
+                            modifier = Modifier
+                                .height(30.dp)
+                                .padding(start = 8.dp)
+                        ) {
+                            Text("Modifier", color = Color.White)
+                        }
 
                         // Bouton pour supprimer la commande entière
                         Button(
@@ -915,6 +962,18 @@ fun CommandeListScreenLandscape(
                                         java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
                                 style = MaterialTheme.typography.titleMedium
                             )
+
+                            Button(
+                                onClick = {
+                                    viewModel.startEditCommande(listeCommandes)
+                                    navController.navigate("selection")
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                                contentPadding = PaddingValues(4.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Modifier", color = Color.White)
+                            }
 
                             Button(
                                 onClick = { commandesToDelete = listeCommandes },
