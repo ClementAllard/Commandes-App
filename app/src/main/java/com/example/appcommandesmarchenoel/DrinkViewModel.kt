@@ -86,7 +86,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
 
     fun startEditCommande(commandes: List<Commande>) {
         editingCommand = commandes
-
+        tableNumber = commandes.firstOrNull()?.tableNumber ?: 0
         selections.clear()
         commandes.forEach { cmd ->
             val drink = DrinkRepository.drinks.firstOrNull { it.name == cmd.drinkName }

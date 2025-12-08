@@ -284,7 +284,7 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
 
                     if (viewModel.editingCommand != null) {
                         Text(
-                            text = "Modification d'une commande existante",
+                            text = "Modification de la commande de la table ${viewModel.tableNumber}",
                             color = Color(0xFFD32F2F),
                             fontSize = 20.sp,
                             modifier = Modifier
@@ -386,7 +386,11 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
             Button(
                 onClick = {
                     if (selections.isNotEmpty()) {
-                        askTableNumber = true
+                        if (viewModel.editingCommand != null) {
+                            viewModel.saveCommande()
+                        } else {
+                            askTableNumber = true
+                        }
                     }
                 },
                 modifier = Modifier.weight(1f)
@@ -536,7 +540,7 @@ fun DrinkSelectionLandscape(
 
                         if (viewModel.editingCommand != null) {
                             Text(
-                                text = "Modification d'une commande existante",
+                                text = "Modification de la commande de la table ${viewModel.tableNumber}",
                                 color = Color(0xFFD32F2F),
                                 fontSize = 20.sp,
                                 modifier = Modifier
@@ -621,7 +625,13 @@ fun DrinkSelectionLandscape(
 
                 Button(
                     onClick = {
-                        if (selections.isNotEmpty()) askTableNumber = true
+                        if (selections.isNotEmpty()) {
+                            if (viewModel.editingCommand != null) {
+                                viewModel.saveCommande()
+                            } else {
+                                askTableNumber = true
+                            }
+                        }
                     },
                     modifier = Modifier.weight(1f).height(55.dp)
                 ) {
