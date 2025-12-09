@@ -98,22 +98,24 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     fun exportAllSalesLegacy(context: Context) {
         viewModelScope.launch {
             val list = allCommandes.first()  // Récupère toutes les commandes
+            val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
+            val safeName = userName.replace(" ", "_")
 
             if (list.isEmpty()) return@launch
 
             val csvBuilder = StringBuilder()
-            csvBuilder.append("Boisson;Prix;Quantité;Total;Date;Table\n")
+            csvBuilder.append("Boisson;Prix;Quantité;Total;Date;Table;Vendeur\n")
 
             // --- Détail des commandes ---
             list.forEach { c ->
                 val total = c.price * c.quantity
                 val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
                     .format(c.timestamp)
-                csvBuilder.append("${c.drinkName};${c.price};${c.quantity};${"%.2f".format(total)};$date;${c.tableNumber}\n")
+                csvBuilder.append("${c.drinkName};${c.price};${c.quantity};${"%.2f".format(total)};$date;${c.tableNumber};${safeName}\n")
             }
 
             // --- Totaux par boisson ---
-            csvBuilder.append("\nBoisson;Quantité Totale;Prix Total\n")
+            csvBuilder.append("\nBoisson;Quantité Totale;Prix Total;Vendeur\n")
             val totalsParBoisson = list.groupBy { it.drinkName }
                 .mapValues { entry ->
                     val quantity = entry.value.sumOf { it.quantity }
@@ -123,7 +125,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
 
             totalsParBoisson.forEach { (drinkName, pair) ->
                 val (quantity, total) = pair
-                csvBuilder.append("$drinkName;$quantity;${"%.2f".format(total)}\n")
+                csvBuilder.append("$drinkName;$quantity;${"%.2f".format(total)};${safeName}\n")
             }
 
             // --- Total général ---
@@ -138,8 +140,6 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         viewModelScope.launch {
             try {
                 val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
-                println("BONJOUR C'EST MOIIIII AAAAA: ${userName}")
-
                 val safeName = userName.replace(" ", "_")
 
                 val downloadsFolder = android.os.Environment
