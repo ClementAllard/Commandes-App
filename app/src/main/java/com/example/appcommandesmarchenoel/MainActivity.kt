@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -60,6 +61,8 @@ import com.example.appcommandesmarchenoel.DrinkRepository.drinks
 import com.example.appcommandesmarchenoel.ui.theme.AppCommandesMarcheNoelTheme
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.absoluteValue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,6 +81,15 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
+            val context = LocalContext.current
+            var showNameDialog by remember { mutableStateOf(false) }
+            var savedName by remember { mutableStateOf<String?>(null) }
+
+            LaunchedEffect(Unit) {
+                savedName = UserPreferences.getUserName(context).first()
+                showNameDialog = savedName == null
+            }
+
             CompositionLocalProvider(
                 LocalDensity provides Density(
                     density = 2.5f,
@@ -85,6 +97,16 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 AppCommandesMarcheNoelTheme {
+                    if (showNameDialog) {
+                        AskUserNameDialog { name ->
+                            lifecycleScope.launch {
+                                UserPreferences.saveUserName(context, name)
+                                savedName = name
+                                showNameDialog = false
+                            }
+                        }
+                    }
+
                     val navController = rememberNavController()
                     Scaffold { innerPadding ->
                         NavHost(
@@ -111,6 +133,35 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+fun AskUserNameDialog(
+    onConfirm: (String) -> Unit
+) {
+    var text by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Bienvenue !") },
+        text = {
+            Column {
+                Text("Veuillez entrer votre nom :")
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (text.isNotBlank()) onConfirm(text)
+                }
+            ) { Text("OK") }
+        }
+    )
 }
 
 data class Drink(
@@ -396,7 +447,11 @@ fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavControll
                 modifier = Modifier.weight(1f)
                     .height(55.dp)
             ) {
-                Text("Sauvegarder la commande")
+                if (viewModel.editingCommand != null) {
+                    Text("Modifier la commande")
+                } else {
+                    Text("Sauvegarder la commande")
+                }
             }
         }
 
@@ -635,7 +690,11 @@ fun DrinkSelectionLandscape(
                     },
                     modifier = Modifier.weight(1f).height(55.dp)
                 ) {
-                    Text("Sauvegarder")
+                    if (viewModel.editingCommand != null) {
+                        Text("Modifier la commande")
+                    } else {
+                        Text("Sauvegarder la commande")
+                    }
                 }
             }
 

@@ -19,9 +19,7 @@ import java.util.Locale
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
     var tableNumber: Int = 0
-
     var editingCommand: List<Commande>? by mutableStateOf(null)
-
     private val _allCommandes = MutableStateFlow<List<Commande>>(emptyList())
     val allCommandes: StateFlow<List<Commande>> = _allCommandes
 
@@ -136,31 +134,38 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     }
 
     private fun saveCsvLegacy(context: Context, csv: String) {
-        try {
-            val downloadsFolder = android.os.Environment.getExternalStoragePublicDirectory(
-                android.os.Environment.DIRECTORY_DOWNLOADS
-            )
-            if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
+        viewModelScope.launch {
+            try {
+                val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
+                println("BONJOUR C'EST MOIIIII AAAAA: ${userName}")
 
-            val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-            val filename = "ventes_marche_noel_${androidId}.csv"
-            val file = java.io.File(downloadsFolder, filename)
+                val safeName = userName.replace(" ", "_")
 
-            file.writeText(csv)
+                val downloadsFolder = android.os.Environment
+                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
 
-            android.widget.Toast.makeText(
-                context,
-                "Historique exporté : ${file.absolutePath}",
-                android.widget.Toast.LENGTH_LONG
-            ).show()
+                if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
 
-        } catch (e: Exception) {
-            android.widget.Toast.makeText(
-                context,
-                "Erreur export : ${e.message}",
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-            e.printStackTrace()
+                val filename = "ventes_marche_noel_${safeName}.csv"
+                val file = java.io.File(downloadsFolder, filename)
+
+                file.writeText(csv)
+
+                android.widget.Toast.makeText(
+                    context,
+                    "Historique exporté : ${file.absolutePath}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    context,
+                    "Erreur export : ${e.message}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                e.printStackTrace()
+            }
         }
     }
+
 }
