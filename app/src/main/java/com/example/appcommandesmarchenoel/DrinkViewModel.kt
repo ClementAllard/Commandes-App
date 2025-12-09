@@ -28,6 +28,8 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
                 _allCommandes.value = commandes
             }
         }
+        // --- Commandes de test - DEV only ---
+        //insertDummyCommandes()
     }
 
     fun addDrink(drink: Drink) {
@@ -167,4 +169,55 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         }
     }
 
+    fun insertDummyCommandes() {
+        val now = System.currentTimeMillis()
+        val dummyList = listOf(
+            Commande(
+                id = 0,
+                drinkName = "Coca",
+                quantity = 2,
+                price = 2.5,
+                tableNumber = 1,
+                timestamp = now - 2 * 60 * 60 * 1000 // 2 heures avant
+            ),
+            Commande(
+                id = 0,
+                drinkName = "Coca",
+                quantity = 2,
+                price = 2.5,
+                tableNumber = 1,
+                timestamp = now + 2 * 60 * 60 * 1000 // 2 heures après
+            ),
+            Commande(
+                id = 0,
+                drinkName = "Fanta",
+                quantity = 1,
+                price = 2.0,
+                tableNumber = 2,
+                timestamp = now - 24 * 60 * 60 * 1000 // hier
+            ),
+            Commande(
+                id = 0,
+                drinkName = "Fanta",
+                quantity = 1,
+                price = 2.0,
+                tableNumber = 2,
+                timestamp = now + 24 * 60 * 60 * 1000 // demain
+            ),
+            Commande(
+                id = 0,
+                drinkName = "Eau",
+                quantity = 3,
+                price = 1.5,
+                tableNumber = 3,
+                timestamp = now // aujourd'hui
+            )
+        )
+
+        dummyList.forEach {
+            viewModelScope.launch {
+                dao.insert(it)
+            }
+        }
+    }
 }
