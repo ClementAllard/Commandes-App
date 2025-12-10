@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.appcommandesmarchenoel"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -60,7 +60,6 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.datastore:datastore-core:1.1.1")
     implementation("androidx.compose.material:material-icons-extended:1.5.0")
-    implementation("com.jakewharton.threetenabp:threetenabp:1.4.4")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

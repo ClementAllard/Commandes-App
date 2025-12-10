@@ -20,14 +20,21 @@ import com.example.appcommandesmarchenoel.data.entity.Commande
 import java.text.SimpleDateFormat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import java.time.LocalDate
 
 @Composable
 fun OrderHistoryItem(
     commandes: List<Commande>,
+    currentDay: LocalDate?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     val timestamp = commandes.firstOrNull()?.timestamp ?: return
+    val dateFormat = if (currentDay == null) {
+        SimpleDateFormat("dd/MM/yyyy HH:mm")
+    } else {
+        SimpleDateFormat("HH:mm")
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -36,8 +43,7 @@ fun OrderHistoryItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Table ${commandes.first().tableNumber} - " +
-                        SimpleDateFormat("dd/MM/yyyy HH:mm").format(timestamp),
+                text = "Table ${commandes.first().tableNumber} - ${dateFormat.format(timestamp)}",
                 style = MaterialTheme.typography.titleMedium
             )
 

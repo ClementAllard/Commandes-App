@@ -10,9 +10,9 @@ import com.example.appcommandesmarchenoel.ui.viewmodel.DrinkViewModel
 @Composable
 fun CommandDeleteDialog(
     commandes: List<Commande>,
+    viewModel: DrinkViewModel? = null,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    viewModel: DrinkViewModel? = null
+    onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,

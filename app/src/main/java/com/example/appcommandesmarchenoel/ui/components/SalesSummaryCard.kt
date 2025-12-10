@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +42,12 @@ fun SalesSummaryCard(commandes: List<Commande>, modifier: Modifier) {
         Column(modifier = Modifier.padding(8.dp)) {
             Text("Quantités vendues", style = MaterialTheme.typography.titleMedium)
             Divider(modifier = Modifier.padding(vertical = 4.dp))
-            LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 200.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 items(totalParBoisson) { boisson ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(boisson.name)
@@ -49,8 +55,18 @@ fun SalesSummaryCard(commandes: List<Commande>, modifier: Modifier) {
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("TOTAL GLOBAL = ${"%.2f".format(totalGlobal)}€", style = MaterialTheme.typography.titleLarge)
         }
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(55.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Text("TOTAL GLOBAL = ${"%.2f".format(totalGlobal)}€",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(12.dp)
+        )
     }
 }

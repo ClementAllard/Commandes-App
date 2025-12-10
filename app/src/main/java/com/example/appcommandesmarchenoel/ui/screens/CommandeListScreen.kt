@@ -11,8 +11,8 @@ fun CommandeListScreen(viewModel: DrinkViewModel, navController: NavController) 
     val configuration = LocalConfiguration.current
 
     if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
-        CommandeListScreenPortrait(viewModel, navController)
+        CommandeListByDayPortrait(viewModel, navController)
     } else {
-        CommandeListScreenLandscape(viewModel, navController)
+        CommandeListByDayLandscape(viewModel, navController)
     }
 }
