@@ -20,10 +20,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.threeten.bp.LocalDate
+import org.threeten.bp.ZoneId
 import java.io.File
 import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
@@ -51,7 +51,6 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             .atZone(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
-
         val end = start + 24L * 60 * 60 * 1000
         return start to end
     }
