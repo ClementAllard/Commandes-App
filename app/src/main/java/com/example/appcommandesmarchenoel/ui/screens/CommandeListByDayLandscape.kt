@@ -60,7 +60,7 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
                     onClick = { viewModel.showAllCommandes() },
                     enabled = currentDay != null
                 ) {
-                    Text("Toutes les commandes")
+                    Text("Toutes")
                 }
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -108,7 +108,11 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
 
         // --- Colonne droite : résumé et boutons ---
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            SalesSummaryCard(commandes = commandes, modifier = Modifier.fillMaxWidth().weight(1f))
+            SalesSummaryCard(
+                commandes = commandes,
+                currentDay = currentDay,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -122,7 +126,7 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
             Button(
                 onClick = { viewModel.exportAllSalesLegacy(context) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Télécharger l'historique complet") }
+            ) { Text("Télécharger l'historique") }
         }
     }
 

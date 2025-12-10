@@ -58,7 +58,7 @@ fun CommandeListByDayPortrait(viewModel: DrinkViewModel, navController: NavContr
                 onClick = { viewModel.showAllCommandes() },
                 enabled = currentDay != null
             ) {
-                Text("Toutes les commandes")
+                Text("Toutes")
             }
             Spacer(modifier = Modifier.weight(1f))
 
@@ -105,7 +105,7 @@ fun CommandeListByDayPortrait(viewModel: DrinkViewModel, navController: NavContr
         }
 
         // --- Résumé des ventes pour le jour ---
-        SalesSummaryCard(commandes = commandes, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 175.dp))
+        SalesSummaryCard(commandes = commandes, currentDay, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 175.dp))
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -119,7 +119,7 @@ fun CommandeListByDayPortrait(viewModel: DrinkViewModel, navController: NavContr
         Button(
             onClick = { viewModel.exportAllSalesLegacy(context) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Télécharger l'historique complet") }
+        ) { Text("Télécharger l'historique") }
     }
 
     commandesToDelete?.let {

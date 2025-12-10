@@ -20,12 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.appcommandesmarchenoel.data.entity.Commande
 import com.example.appcommandesmarchenoel.data.repository.DrinkRepository
+import java.time.LocalDate
 
 data class BoissonTotal(val name: String, val quantity: Int, val sousTotal: Double)
 
 @Composable
-fun SalesSummaryCard(commandes: List<Commande>, modifier: Modifier) {
-    val totalGlobal = commandes.sumOf { it.price * it.quantity }
+fun SalesSummaryCard(commandes: List<Commande>, currentDay: LocalDate?, modifier: Modifier) {
+    val total = commandes.sumOf { it.price * it.quantity }
 
     val totalParBoisson: List<BoissonTotal> = commandes
         .groupBy { it.drinkName }
@@ -58,13 +59,14 @@ fun SalesSummaryCard(commandes: List<Commande>, modifier: Modifier) {
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
+    val labelTotal = if (currentDay == null) "TOTAL GLOBAL" else "TOTAL DU JOUR"
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(55.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Text("TOTAL GLOBAL = ${"%.2f".format(totalGlobal)}€",
+        Text("$labelTotal = ${"%.2f".format(total)}€",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(12.dp)
         )
