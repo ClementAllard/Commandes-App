@@ -1,7 +1,8 @@
-package com.example.appcommandesmarchenoel
+package com.example.appcommandesmarchenoel.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.appcommandesmarchenoel.data.dao.CommandeDao
 
 class DrinkViewModelFactory(private val dao: CommandeDao) :
         ViewModelProvider.Factory {

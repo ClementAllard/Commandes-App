@@ -1,4 +1,4 @@
-package com.example.appcommandesmarchenoel
+package com.example.appcommandesmarchenoel.data.preferences
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit

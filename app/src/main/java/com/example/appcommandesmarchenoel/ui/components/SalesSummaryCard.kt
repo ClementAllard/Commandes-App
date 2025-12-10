@@ -1,0 +1,56 @@
+package com.example.appcommandesmarchenoel.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.appcommandesmarchenoel.data.entity.Commande
+import com.example.appcommandesmarchenoel.data.repository.DrinkRepository
+
+data class BoissonTotal(val name: String, val quantity: Int, val sousTotal: Double)
+
+@Composable
+fun SalesSummaryCard(commandes: List<Commande>, modifier: Modifier) {
+    val totalGlobal = commandes.sumOf { it.price * it.quantity }
+
+    val totalParBoisson: List<BoissonTotal> = commandes
+        .groupBy { it.drinkName }
+        .map { (name, liste) ->
+            BoissonTotal(name, liste.sumOf { it.quantity }, liste.sumOf { it.price * it.quantity })
+        }
+        .sortedBy { boisson -> DrinkRepository.drinks.indexOfFirst { it.name == boisson.name } }
+
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            Text("Quantités vendues", style = MaterialTheme.typography.titleMedium)
+            Divider(modifier = Modifier.padding(vertical = 4.dp))
+            LazyColumn(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(totalParBoisson) { boisson ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(boisson.name)
+                        Text("x${boisson.quantity} = ${"%.2f".format(boisson.sousTotal)}€")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("TOTAL GLOBAL = ${"%.2f".format(totalGlobal)}€", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}

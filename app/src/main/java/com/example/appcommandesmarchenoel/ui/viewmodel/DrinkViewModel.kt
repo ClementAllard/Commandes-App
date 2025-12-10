@@ -1,6 +1,8 @@
-package com.example.appcommandesmarchenoel
+package com.example.appcommandesmarchenoel.ui.viewmodel
 
 import android.content.Context
+import android.os.Environment
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -8,11 +10,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.appcommandesmarchenoel.data.dao.CommandeDao
+import com.example.appcommandesmarchenoel.data.entity.Commande
+import com.example.appcommandesmarchenoel.data.model.Drink
+import com.example.appcommandesmarchenoel.data.preferences.UserPreferences
+import com.example.appcommandesmarchenoel.data.repository.DrinkRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
@@ -22,6 +33,9 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     private val _allCommandes = MutableStateFlow<List<Commande>>(emptyList())
     val allCommandes: StateFlow<List<Commande>> = _allCommandes
 
+    private val _commandesByDay = MutableStateFlow<List<Commande>>(emptyList())
+    val commandesByDay: StateFlow<List<Commande>> = _commandesByDay
+
     init {
         viewModelScope.launch {
             dao.getAll().collect { commandes ->
@@ -30,6 +44,30 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         }
         // --- Commandes de test - DEV only ---
         //insertDummyCommandes()
+    }
+
+    private fun getDayRange(date: LocalDate): Pair<Long, Long> {
+        val start = date.atTime(8, 0)
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+
+        val end = start + 24L * 60 * 60 * 1000
+        return start to end
+    }
+
+    private var dayJob: Job? = null
+
+    fun loadDay(date: LocalDate) {
+        dayJob?.cancel()
+
+        dayJob = viewModelScope.launch {
+            val (start, end) = getDayRange(date)
+
+            dao.getByDay(start, end).collect { list ->
+                _commandesByDay.value = list
+            }
+        }
     }
 
     fun addDrink(drink: Drink) {
@@ -142,27 +180,27 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
                 val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
                 val safeName = userName.replace(" ", "_")
 
-                val downloadsFolder = android.os.Environment
-                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                val downloadsFolder = Environment
+                    .getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
 
                 if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
 
                 val filename = "ventes_marche_noel_${safeName}.csv"
-                val file = java.io.File(downloadsFolder, filename)
+                val file = File(downloadsFolder, filename)
 
                 file.writeText(csv)
 
-                android.widget.Toast.makeText(
+                Toast.makeText(
                     context,
                     "Historique exporté : ${file.absolutePath}",
-                    android.widget.Toast.LENGTH_LONG
+                    Toast.LENGTH_LONG
                 ).show()
 
             } catch (e: Exception) {
-                android.widget.Toast.makeText(
+                Toast.makeText(
                     context,
                     "Erreur export : ${e.message}",
-                    android.widget.Toast.LENGTH_LONG
+                    Toast.LENGTH_LONG
                 ).show()
                 e.printStackTrace()
             }
@@ -174,7 +212,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         val dummyList = listOf(
             Commande(
                 id = 0,
-                drinkName = "Coca",
+                drinkName = "Dummy Coca",
                 quantity = 2,
                 price = 2.5,
                 tableNumber = 1,
@@ -182,7 +220,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             ),
             Commande(
                 id = 0,
-                drinkName = "Coca",
+                drinkName = "Dummy Coca",
                 quantity = 2,
                 price = 2.5,
                 tableNumber = 1,
@@ -190,7 +228,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             ),
             Commande(
                 id = 0,
-                drinkName = "Fanta",
+                drinkName = "Dummy Fanta",
                 quantity = 1,
                 price = 2.0,
                 tableNumber = 2,
@@ -198,7 +236,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             ),
             Commande(
                 id = 0,
-                drinkName = "Fanta",
+                drinkName = "Dummy Fanta",
                 quantity = 1,
                 price = 2.0,
                 tableNumber = 2,
@@ -206,7 +244,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
             ),
             Commande(
                 id = 0,
-                drinkName = "Eau",
+                drinkName = "Dummy Eau",
                 quantity = 3,
                 price = 1.5,
                 tableNumber = 3,
