@@ -41,22 +41,24 @@ fun OrderHistoryItem(
                 style = MaterialTheme.typography.titleMedium
             )
 
-            Button(
-                onClick = onEdit,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.height(30.dp)
-            ) {
-                Text("Modifier", color = Color.White)
-            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(
+                    onClick = onEdit,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.height(30.dp)
+                ) {
+                    Text("Modifier", color = Color.White)
+                }
 
-            Button(
-                onClick = onDelete,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.height(30.dp)
-            ) {
-                Text("Supprimer", color = Color.White)
+                Button(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.height(30.dp)
+                ) {
+                    Text("Supprimer", color = Color.White)
+                }
             }
         }
 

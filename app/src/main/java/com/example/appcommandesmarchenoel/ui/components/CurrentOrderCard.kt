@@ -42,7 +42,17 @@ fun CurrentOrderCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
-            Text("Commande :", style = MaterialTheme.typography.titleLarge)
+            // Affichage du texte rouge si modification
+            if (viewModel.editingCommand != null) {
+                Text(
+                    "Modification de commande existante :",
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            } else {
+                Text("Commande :", style = MaterialTheme.typography.titleLarge)
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),

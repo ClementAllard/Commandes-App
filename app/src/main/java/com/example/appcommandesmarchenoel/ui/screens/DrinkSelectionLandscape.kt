@@ -64,9 +64,19 @@ fun DrinkSelectionLandscape(viewModel: DrinkViewModel, navController: NavControl
                 ) { Text("Effacer la commande") }
 
                 Button(
-                    onClick = { if (selections.isNotEmpty()) askTableNumber = true },
+                    onClick = {
+                        if (selections.isNotEmpty()) {
+                            if (viewModel.editingCommand != null) {
+                                viewModel.saveCommande()
+                            } else {
+                                askTableNumber = true
+                            }
+                        }
+                    },
                     modifier = Modifier.weight(1f).height(55.dp)
-                ) { Text("Sauvegarder la commande") }
+                ) {
+                    Text(if (viewModel.editingCommand != null) "Modifier la commande" else "Sauvegarder la commande")
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

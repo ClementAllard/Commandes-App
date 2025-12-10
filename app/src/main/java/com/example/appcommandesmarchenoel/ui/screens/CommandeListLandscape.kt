@@ -61,13 +61,6 @@ fun CommandeListScreenLandscape(viewModel: DrinkViewModel, navController: NavCon
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { viewModel.reset() }, modifier = Modifier.weight(1f).height(55.dp)) { Text("Effacer la commande") }
-                Button(onClick = { /* Sauvegarder commande */ }, modifier = Modifier.weight(1f).height(55.dp)) { Text("Sauvegarder la commande") }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
             Button(onClick = { if (!isNavigatingBack) { isNavigatingBack = true; navController.popBackStack() } },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isNavigatingBack
