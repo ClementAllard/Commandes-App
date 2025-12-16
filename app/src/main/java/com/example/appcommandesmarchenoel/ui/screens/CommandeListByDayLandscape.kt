@@ -124,7 +124,7 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
 
             val context = LocalContext.current
             Button(
-                onClick = { viewModel.exportAllSalesLegacy(context) },
+                onClick = { viewModel.exportSalesAsZIP(context) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Télécharger l'historique") }
         }

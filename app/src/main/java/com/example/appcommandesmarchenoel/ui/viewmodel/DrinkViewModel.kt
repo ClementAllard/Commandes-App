@@ -26,6 +26,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
@@ -238,73 +240,116 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         }
     }
 
-    fun exportAllSalesLegacy(context: Context) {
+    fun exportSalesAsZIP(context: Context) {
         viewModelScope.launch {
-            val list = allCommandes.first()  // Récupère toutes les commandes
-            val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
-            val safeName = userName.replace(" ", "_")
+            try {
+                val list = allCommandes.first()
+                if (list.isEmpty()) return@launch
 
-            if (list.isEmpty()) return@launch
+                val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
+                val safeName = userName.replace(" ", "_")
+                val year = LocalDate.now().year
 
-            val csvBuilder = StringBuilder()
-            csvBuilder.append("Boisson;Prix;Quantité;Total;Date;Table;Vendeur\n")
+                // ---------- CSV 1 : Détail des ventes ----------
+                val ventesCsv = StringBuilder()
+                ventesCsv.append("Boisson;Prix;Quantité;Total;Date;Table;Vendeur\n")
 
-            // --- Détail des commandes ---
-            list.forEach { c ->
-                val total = c.price * c.quantity
-                val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                    .format(c.timestamp)
-                csvBuilder.append("${c.drinkName};${c.price};${c.quantity};${"%.2f".format(total)};$date;${c.tableNumber};${safeName}\n")
-            }
+                list.forEach { c ->
+                    val total = c.price * c.quantity
+                    val date = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        .format(c.timestamp)
 
-            // --- Totaux par boisson ---
-            csvBuilder.append("\nBoisson;Quantité Totale;Prix Total;Vendeur\n")
-            val totalsParBoisson = list.groupBy { it.drinkName }
-                .mapValues { entry ->
-                    val quantity = entry.value.sumOf { it.quantity }
-                    val total = entry.value.sumOf { it.quantity * it.price }
-                    quantity to total
+                    ventesCsv.append(
+                        "${c.drinkName};${c.price};${c.quantity};" +
+                                "${"%.2f".format(total)};$date;${c.tableNumber};$safeName\n"
+                    )
                 }
 
-            totalsParBoisson.forEach { (drinkName, pair) ->
-                val (quantity, total) = pair
-                csvBuilder.append("$drinkName;$quantity;${"%.2f".format(total)};${safeName}\n")
+                // ---------- CSV 2 : Résumé ----------
+                val resumeCsv = StringBuilder()
+                resumeCsv.append("Boisson;Quantité Totale;Prix Total;Vendeur\n")
+
+                val totalsParBoisson = list.groupBy { it.drinkName }
+                    .mapValues { entry ->
+                        val quantity = entry.value.sumOf { it.quantity }
+                        val total = entry.value.sumOf { it.quantity * it.price }
+                        quantity to total
+                    }
+
+                totalsParBoisson.forEach { (drinkName, pair) ->
+                    val (quantity, total) = pair
+                    resumeCsv.append(
+                        "$drinkName;$quantity;${"%.2f".format(total)};$safeName\n"
+                    )
+                }
+
+                val totalGlobal = list.sumOf { it.price * it.quantity }
+                resumeCsv.append("\nTOTAL GLOBAL;;${"%.2f".format(totalGlobal)}\n")
+
+                // ---------- Création du ZIP ----------
+                saveZip(
+                    context = context,
+                    ventesCsv = ventesCsv.toString(),
+                    resumeCsv = resumeCsv.toString(),
+                    year = year,
+                    safeName = safeName
+                )
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Erreur export : ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+                e.printStackTrace()
             }
-
-            // --- Total général ---
-            val totalGlobal = list.sumOf { it.price * it.quantity }
-            csvBuilder.append("\nTOTAL GLOBAL;;${"%.2f".format(totalGlobal)}\n")
-
-            saveCsvLegacy(context, csvBuilder.toString())
         }
     }
 
-    private fun saveCsvLegacy(context: Context, csv: String) {
+    private fun saveZip(
+        context: Context,
+        ventesCsv: String,
+        resumeCsv: String,
+        year: Int,
+        safeName: String
+    ) {
         viewModelScope.launch {
             try {
-                val userName = UserPreferences.getUserName(context).first() ?: "inconnu"
-                val safeName = userName.replace(" ", "_")
-
                 val downloadsFolder = Environment
                     .getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
 
                 if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
 
-                val filename = "ventes_marche_noel_${safeName}.csv"
-                val file = File(downloadsFolder, filename)
+                val zipFileName = "export_${year}_${safeName}.zip"
+                val zipFile = File(downloadsFolder, zipFileName)
 
-                file.writeText(csv)
+                ZipOutputStream(zipFile.outputStream()).use { zip ->
+
+                    // --- ventes.csv ---
+                    zip.putNextEntry(
+                        ZipEntry("ventes_${year}_${safeName}.csv")
+                    )
+                    zip.write(ventesCsv.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+
+                    // --- resume.csv ---
+                    zip.putNextEntry(
+                        ZipEntry("resume_${year}_${safeName}.csv")
+                    )
+                    zip.write(resumeCsv.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
 
                 Toast.makeText(
                     context,
-                    "Historique exporté : ${file.absolutePath}",
+                    "Export ZIP créé : ${zipFile.absolutePath}",
                     Toast.LENGTH_LONG
                 ).show()
 
             } catch (e: Exception) {
                 Toast.makeText(
                     context,
-                    "Erreur export : ${e.message}",
+                    "Erreur création ZIP : ${e.message}",
                     Toast.LENGTH_LONG
                 ).show()
                 e.printStackTrace()

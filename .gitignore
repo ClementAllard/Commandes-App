@@ -42,3 +42,6 @@ google-services.json
 *.jpeg
 *.jpg
 *.gif
+
+# ZIP
+*.zip
