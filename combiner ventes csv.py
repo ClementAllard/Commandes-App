@@ -5,7 +5,7 @@ import zipfile
 from io import TextIOWrapper
 
 """
-Combine les csv de ventes et de résumés contenus dans des ZIP.
+Combine les csv de ventes et de résumés contenus dans les ZIP.
 """
 
 annee = "2025"
@@ -125,6 +125,7 @@ df_resume_final = (
           "Prix Total": "sum"
       })
 )
+
 # Trié par ordre de boissons
 df_resume_final["Boisson"] = pd.Categorical(
     df_resume_final["Boisson"],
@@ -133,6 +134,16 @@ df_resume_final["Boisson"] = pd.Categorical(
 )
 df_resume_final = df_resume_final.sort_values("Boisson")
 df_resume_final = df_resume_final.dropna(subset=["Boisson"])
+
+# Calcul du total global
+total_global = pd.DataFrame({
+    "Boisson": ["TOTAL GLOBAL"],
+    "Quantité Totale": [df_resume_final["Quantité Totale"].sum()],
+    "Prix Total": [df_resume_final["Prix Total"].sum()]
+})
+
+# Ajout du total gloabal à la fin
+df_resume_final = pd.concat([df_resume_final, total_global], ignore_index=True)
 
 # Sauvegarde
 df_ventes_final.to_csv(
