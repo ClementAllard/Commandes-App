@@ -1,7 +1,10 @@
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-from sympy import true
+
+"""
+Génère les différents graphes de ventes sur base du csv combiné
+"""
 
 # =========================
 # 1. Paramètres et chemins
