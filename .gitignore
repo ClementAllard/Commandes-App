@@ -32,3 +32,12 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# CSV
+*.csv
+
+# Images
+*.png
+*.jpeg
+*.jpg
+*.gif
