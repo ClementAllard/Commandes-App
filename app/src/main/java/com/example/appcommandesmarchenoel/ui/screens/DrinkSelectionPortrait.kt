@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.appcommandesmarchenoel.ui.Composites.CurrentOrderCard
@@ -82,7 +83,8 @@ fun DrinkSelectionPortrait(
                     },
                     modifier = Modifier.weight(1f).height(55.dp)
                 ) {
-                    Text(if (viewModel.editingCommand != null) "Sauvegarder modification" else "Sauvegarder la commande")
+                    Text(if (viewModel.editingCommand != null) "Sauvegarder la modification" else "Sauvegarder la commande",
+                        textAlign = TextAlign.Center)
                 }
             }
 
