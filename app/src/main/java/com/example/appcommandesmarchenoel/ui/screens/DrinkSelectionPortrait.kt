@@ -1,6 +1,7 @@
 package com.example.appcommandesmarchenoel.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,86 +12,92 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.appcommandesmarchenoel.data.repository.DrinkRepository
-import com.example.appcommandesmarchenoel.ui.components.CurrentOrderCard
+import com.example.appcommandesmarchenoel.ui.Composites.CurrentOrderCard
+import com.example.appcommandesmarchenoel.ui.Composites.SettingsIconButton
+import com.example.appcommandesmarchenoel.ui.Composites.TableNumberDialog
+import com.example.appcommandesmarchenoel.ui.Composites.TotalCard
 import com.example.appcommandesmarchenoel.ui.components.DrinksGrid
-import com.example.appcommandesmarchenoel.ui.components.TableNumberDialog
-import com.example.appcommandesmarchenoel.ui.components.TotalCard
 import com.example.appcommandesmarchenoel.ui.viewmodel.DrinkViewModel
 
 @Composable
-fun DrinkSelectionPortrait(viewModel: DrinkViewModel, navController: NavController, modifier: Modifier = Modifier) {
-    var navigateToCommandes by remember { mutableStateOf(false) }
+fun DrinkSelectionPortrait(
+    viewModel: DrinkViewModel,
+    navController: NavController,
+    onOpenCommandes: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     var askTableNumber by remember { mutableStateOf(false) }
 
     val selections = viewModel.selections
 
-    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
 
-        // --- Grille des boissons ---
-        DrinksGrid(drinksList = DrinkRepository.drinks,
-            viewModel = viewModel,
-            modifier = Modifier.weight(1f)
-        )
+            // --- Grille des boissons ---
+            DrinksGrid(
+                drinksList = viewModel.visibleDrinks,
+                viewModel = viewModel,
+                modifier = Modifier.weight(1f)
+            )
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // --- Carte commande en cours ---
-        CurrentOrderCard(selections = selections, viewModel = viewModel)
+            // --- Carte commande en cours ---
+            CurrentOrderCard(selections = selections, viewModel = viewModel)
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // --- TOTAL ---
-        val total = selections.entries.sumOf { (drink, count) -> drink.price * count }
-        TotalCard(total = total)
+            // --- TOTAL ---
+            val total = selections.entries.sumOf { (drink, count) -> drink.price * count }
+            TotalCard(total = total)
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // --- Boutons ---
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { viewModel.reset() },
-                modifier = Modifier.weight(1f).height(55.dp)
-            ) { Text("Effacer la commande") }
+            // --- Boutons ---
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { viewModel.reset() },
+                    modifier = Modifier.weight(1f).height(55.dp)
+                ) { Text("Effacer la commande") }
 
-            Button(
-                onClick = {
-                    if (selections.isNotEmpty()) {
-                        if (viewModel.editingCommand != null) {
-                            viewModel.saveCommande()
-                        } else {
-                            askTableNumber = true
+                Button(
+                    onClick = {
+                        if (selections.isNotEmpty()) {
+                            if (!viewModel.trySaveWithInputTable()) {
+                                if (viewModel.editingCommand != null) {
+                                    viewModel.saveCommande()
+                                } else {
+                                    askTableNumber = true
+                                }
+                            }
                         }
-                    }
-                },
-                modifier = Modifier.weight(1f).height(55.dp)
-            ) {
-                Text(if (viewModel.editingCommand != null) "Modifier la commande" else "Sauvegarder la commande")
+                    },
+                    modifier = Modifier.weight(1f).height(55.dp)
+                ) {
+                    Text(if (viewModel.editingCommand != null) "Sauvegarder modification" else "Sauvegarder la commande")
+                }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onOpenCommandes,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Voir toutes les commandes") }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = { navigateToCommandes = true },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Voir toutes les commandes") }
-    }
-
-    // --- Navigation vers l'écran des commandes ---
-    if (navigateToCommandes) {
-        LaunchedEffect(Unit) {
-            navController.navigate("commandes") { launchSingleTop = true }
-            navigateToCommandes = false
-        }
+        SettingsIconButton(
+            onClick = { navController.navigate("settings") { launchSingleTop = true } },
+            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+        )
     }
 
     // --- Dialog numéro de table ---

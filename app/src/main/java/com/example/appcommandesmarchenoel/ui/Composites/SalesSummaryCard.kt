@@ -1,4 +1,4 @@
-package com.example.appcommandesmarchenoel.ui.components
+package com.example.appcommandesmarchenoel.ui.Composites
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,7 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.appcommandesmarchenoel.data.entity.Commande
@@ -26,14 +27,16 @@ data class BoissonTotal(val name: String, val quantity: Int, val sousTotal: Doub
 
 @Composable
 fun SalesSummaryCard(commandes: List<Commande>, currentDay: LocalDate?, modifier: Modifier) {
-    val total = commandes.sumOf { it.price * it.quantity }
+    val total = remember(commandes) { commandes.sumOf { it.price * it.quantity } }
 
-    val totalParBoisson: List<BoissonTotal> = commandes
-        .groupBy { it.drinkName }
-        .map { (name, liste) ->
-            BoissonTotal(name, liste.sumOf { it.quantity }, liste.sumOf { it.price * it.quantity })
-        }
-        .sortedBy { boisson -> DrinkRepository.drinks.indexOfFirst { it.name == boisson.name } }
+    val totalParBoisson: List<BoissonTotal> = remember(commandes) {
+        commandes
+            .groupBy { DrinkRepository.baseName(it.drinkName) }
+            .map { (name, liste) ->
+                BoissonTotal(name, liste.sumOf { it.quantity }, liste.sumOf { it.price * it.quantity })
+            }
+            .sortedBy { boisson -> DrinkRepository.sortIndex(boisson.name) }
+    }
 
     Card(
         modifier = modifier,
@@ -49,9 +52,9 @@ fun SalesSummaryCard(commandes: List<Commande>, currentDay: LocalDate?, modifier
                     .heightIn(max = 200.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                items(totalParBoisson) { boisson ->
+                items(totalParBoisson, key = { it.name }) { boisson ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(boisson.name)
+                        Text(boisson.name, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Text("x${boisson.quantity} = ${"%.2f".format(boisson.sousTotal)}€")
                     }
                 }

@@ -1,7 +1,10 @@
 package com.example.appcommandesmarchenoel.ui.viewmodel
 
+import android.content.ContentValues
 import android.content.Context
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -15,11 +18,14 @@ import com.example.appcommandesmarchenoel.data.entity.Commande
 import com.example.appcommandesmarchenoel.data.model.Drink
 import com.example.appcommandesmarchenoel.data.preferences.UserPreferences
 import com.example.appcommandesmarchenoel.data.repository.DrinkRepository
+import com.google.firebase.crashlytics.buildtools.reloc.org.apache.commons.io.output.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -32,6 +38,12 @@ import java.util.zip.ZipOutputStream
 class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     val selections: SnapshotStateMap<Drink, Int> = mutableStateMapOf()
     var tableNumber: Int = 0
+    var tableInput by mutableStateOf("")
+    var userName by mutableStateOf("")
+    var tablesEnabled by mutableStateOf(true)
+    var cashierMode by mutableStateOf(false)
+    val tablesActive: Boolean
+        get() = tablesEnabled && !cashierMode
     var editingCommand: List<Commande>? by mutableStateOf(null)
     private val _allCommandes = MutableStateFlow<List<Commande>>(emptyList())
     val allCommandes: StateFlow<List<Commande>> = _allCommandes
@@ -49,6 +61,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
         viewModelScope.launch {
             dao.getAll().collect { commandes ->
                 _allCommandes.value = commandes
+                if (showingAll) _commandesByDay.value = commandes
                 _availableDays.value = commandes
                     .map { commande ->
                         Instant.ofEpochMilli(commande.timestamp)
@@ -158,6 +171,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     }
 
     fun reset() {
+        tableInput = ""
         selections.clear()
         editingCommand = null
     }
@@ -231,12 +245,61 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     fun startEditCommande(commandes: List<Commande>) {
         editingCommand = commandes
         tableNumber = commandes.firstOrNull()?.tableNumber ?: 0
+        tableInput = if (tableNumber != 0) tableNumber.toString() else ""
         selections.clear()
         commandes.forEach { cmd ->
-            val drink = DrinkRepository.drinks.firstOrNull { it.name == cmd.drinkName }
-            if (drink != null) {
+            val base = DrinkRepository.baseDrinkOf(cmd.drinkName)
+            if (base != null) {
+                val drink = if (base.name == cmd.drinkName) base else base.copy(name = cmd.drinkName)
                 selections[drink] = cmd.quantity
             }
+        }
+    }
+
+    fun trySaveWithInputTable(): Boolean {
+        val num = tableInput.toIntOrNull()
+        if (num != null) {
+            tableNumber = num
+        } else if (tablesActive) {
+            return false
+        } else if (editingCommand == null) {
+            tableNumber = 0
+        }
+        saveCommande()
+        return true
+    }
+
+    suspend fun loadPreferences(context: Context) {
+        tablesEnabled = UserPreferences.getTablesEnabled(context).first()
+        cashierMode = UserPreferences.getCashierMode(context).first()
+        userName = UserPreferences.getUserName(context).first() ?: ""
+    }
+
+    fun saveUserName(context: Context, name: String) {
+        userName = name
+        viewModelScope.launch {
+            UserPreferences.saveUserName(context, name)
+        }
+    }
+
+    fun setTablesEnabled(context: Context, enabled: Boolean) {
+        tablesEnabled = enabled
+        viewModelScope.launch {
+            UserPreferences.saveTablesEnabled(context, enabled)
+        }
+    }
+
+    val visibleDrinks: List<Drink>
+        get() = DrinkRepository.drinks.filter {
+            val isTicketRecu = it.name.startsWith("Ticket Reçu")
+            val isTicketVente = it.name.startsWith("Ticket ") && !isTicketRecu
+            if (cashierMode) !isTicketRecu else !isTicketVente
+        }
+
+    fun setCashierMode(context: Context, enabled: Boolean) {
+        cashierMode = enabled
+        viewModelScope.launch {
+            UserPreferences.saveCashierMode(context, enabled)
         }
     }
 
@@ -269,7 +332,7 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
                 val resumeCsv = StringBuilder()
                 resumeCsv.append("Boisson;Quantité Totale;Prix Total;Vendeur\n")
 
-                val totalsParBoisson = list.groupBy { it.drinkName }
+                val totalsParBoisson = list.groupBy { DrinkRepository.baseName(it.drinkName) }
                     .mapValues { entry ->
                         val quantity = entry.value.sumOf { it.quantity }
                         val total = entry.value.sumOf { it.quantity * it.price }
@@ -315,45 +378,57 @@ class DrinkViewModel(private val dao: CommandeDao) : ViewModel() {
     ) {
         viewModelScope.launch {
             try {
-                val downloadsFolder = Environment
-                    .getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-
-                if (!downloadsFolder.exists()) downloadsFolder.mkdirs()
-
                 val zipFileName = "export_${year}_${safeName}.zip"
-                val zipFile = File(downloadsFolder, zipFileName)
 
-                ZipOutputStream(zipFile.outputStream()).use { zip ->
+                val location = withContext(Dispatchers.IO) {
+                    val zipBytes = ByteArrayOutputStream().use { bos ->
+                        ZipOutputStream(bos).use { zip ->
+                            zip.putNextEntry(ZipEntry("ventes_${year}_${safeName}.csv"))
+                            zip.write(ventesCsv.toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
 
-                    // --- ventes.csv ---
-                    zip.putNextEntry(
-                        ZipEntry("ventes_${year}_${safeName}.csv")
-                    )
-                    zip.write(ventesCsv.toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
-
-                    // --- resume.csv ---
-                    zip.putNextEntry(
-                        ZipEntry("resume_${year}_${safeName}.csv")
-                    )
-                    zip.write(resumeCsv.toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
+                            zip.putNextEntry(ZipEntry("resume_${year}_${safeName}.csv"))
+                            zip.write(resumeCsv.toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
+                        }
+                        bos.toByteArray()
+                    }
+                    writeToDownloads(context, zipFileName, zipBytes)
                 }
 
-                Toast.makeText(
-                    context,
-                    "Export ZIP créé : ${zipFile.absolutePath}",
-                    Toast.LENGTH_LONG
-                ).show()
-
+                Toast.makeText(context, "Export ZIP créé : $location", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(
-                    context,
-                    "Erreur création ZIP : ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                Toast.makeText(context, "Erreur création ZIP : ${e.message}", Toast.LENGTH_LONG).show()
                 e.printStackTrace()
             }
+        }
+    }
+
+    private fun writeToDownloads(context: Context, fileName: String, bytes: ByteArray): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+
+            resolver.delete(
+                collection,
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+                arrayOf(fileName, "Download/")
+            )
+
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = resolver.insert(collection, values) ?: error("Création du fichier impossible")
+            resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Écriture impossible")
+            return "Téléchargements/$fileName"
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, fileName)
+            file.writeBytes(bytes)
+            return file.absolutePath
         }
     }
 

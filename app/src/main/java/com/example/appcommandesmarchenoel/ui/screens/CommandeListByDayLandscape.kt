@@ -25,22 +25,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import com.example.appcommandesmarchenoel.ui.components.CommandDeleteDialog
-import com.example.appcommandesmarchenoel.ui.components.OrderHistoryItem
-import com.example.appcommandesmarchenoel.ui.components.SalesSummaryCard
+import com.example.appcommandesmarchenoel.data.entity.Commande
+import com.example.appcommandesmarchenoel.ui.Composites.CommandDeleteDialog
+import com.example.appcommandesmarchenoel.ui.Composites.OrderHistoryItem
+import com.example.appcommandesmarchenoel.ui.Composites.SalesSummaryCard
 import com.example.appcommandesmarchenoel.ui.viewmodel.DrinkViewModel
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavController) {
-    var isNavigatingBack by remember { mutableStateOf(false) }
+fun CommandeListByDayLandscape(viewModel: DrinkViewModel, onBack: () -> Unit) {
     val commandes by viewModel.commandesByDay.collectAsState()
     val currentDay by viewModel.currentDay.collectAsState()
     val availableDays by viewModel.availableDays.collectAsState()
-    var commandesToDelete by remember { mutableStateOf<List<com.example.appcommandesmarchenoel.data.entity.Commande>?>(null) }
-    val sortedDays = availableDays.sorted()
+    var commandesToDelete by remember { mutableStateOf<List<Commande>?>(null) }
+    val sortedDays = remember(availableDays) { availableDays.sorted() }
     val currentIndex = currentDay?.let { sortedDays.indexOf(it) } ?: -1
+    val groupedCommandes = remember(commandes) {
+        commandes.groupBy { it.timestamp }.toSortedMap(reverseOrder()).toList()
+    }
 
     // --- Restaurer le dernier jour ou toutes les commandes au lancement ---
     LaunchedEffect(Unit) {
@@ -93,11 +95,11 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
                 modifier = Modifier.fillMaxSize().padding(end = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(commandes.groupBy { it.timestamp }.toSortedMap(reverseOrder()).toList()) { (timestamp, listeCommandes) ->
+                items(groupedCommandes, key = { it.first }) { (_, listeCommandes) ->
                     OrderHistoryItem(
                         commandes = listeCommandes,
                         currentDay = currentDay,
-                        onEdit = { viewModel.startEditCommande(listeCommandes); navController.navigate("selection") },
+                        onEdit = { viewModel.startEditCommande(listeCommandes); onBack() },
                         onDelete = { commandesToDelete = listeCommandes },
                     )
                 }
@@ -117,9 +119,8 @@ fun CommandeListByDayLandscape(viewModel: DrinkViewModel, navController: NavCont
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
-                onClick = { if (!isNavigatingBack) { isNavigatingBack = true; navController.popBackStack() } },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isNavigatingBack
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
             ) { Text("Retour") }
 
             val context = LocalContext.current

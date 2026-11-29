@@ -1,4 +1,4 @@
-package com.example.appcommandesmarchenoel.ui.components
+package com.example.appcommandesmarchenoel.ui.Composites
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height

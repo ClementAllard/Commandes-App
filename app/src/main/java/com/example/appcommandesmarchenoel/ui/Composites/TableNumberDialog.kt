@@ -1,4 +1,4 @@
-package com.example.appcommandesmarchenoel.ui.components
+package com.example.appcommandesmarchenoel.ui.Composites
 
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
